@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ประมาณราคาค่าก่อสร้าง (BOQ) · บ้านบานบุรี</title>
+    <style>
+      :root { color-scheme: light; --ink: #1b2a33; --mute: #5d6b73; --line: #dfe5e8; --accent: #2f6f5e; }
+      body { margin: 0; font: 15px/1.5 'Noto Sans Thai', system-ui, sans-serif; color: var(--ink); background: #f4f7f8; }
+      main { max-width: 980px; margin: 0 auto; padding: 24px 16px 64px; }
+      a { color: var(--accent); }
+      h1 { font-size: 22px; margin: 8px 0 4px; }
+      .note { background: #fff7e0; border: 1px solid #f0dca0; border-radius: 10px; padding: 10px 14px; margin: 12px 0 18px; font-size: 13px; }
+      table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+      th, td { padding: 7px 10px; border-bottom: 1px solid var(--line); text-align: right; }
+      th:nth-child(1), td:nth-child(1), th:nth-child(2), td:nth-child(2) { text-align: left; }
+      th { background: #eaf0f2; font-size: 13px; }
+      tr.group td { background: #f0f5f4; font-weight: 600; text-align: left; }
+      tr.sum td { font-weight: 700; background: #f7faf9; }
+      tr.total td { font-weight: 700; font-size: 17px; background: #e3f0eb; }
+      input { width: 88px; text-align: right; font: inherit; padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; }
+      .src { color: var(--mute); font-size: 12px; }
+      @media print { .note a, input { border: 0 } body { background: #fff } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <a href="./index.html">← กลับไปดูโมเดล</a>
+      <h1>ประมาณราคาค่าก่อสร้าง (BOQ) — บ้านบานบุรี 1 หลัง</h1>
+      <p class="src">ปริมาณคำนวณจากโมเดล 3 มิติที่สร้างตามแบบ A-01–A-30 และ ST-1 · แก้ราคาต่อหน่วยในช่องได้ ผลรวมคำนวณใหม่ทันที</p>
+      <div class="note"><b>โปรดทราบ:</b> ราคาต่อหน่วยเป็นค่าสมมติเพื่อประกอบการดูเท่านั้น ไม่ใช่ราคากลางและไม่รวมค่าแรง ไม้แบบ งานระบบ ภาษี หรือค่าดำเนินการ ปริมาณเหล็กเสริมประมาณจากอัตราส่วนเหล็กต่อคอนกรีตทั่วไป ไม่ได้ถอดจากเหล็กในโมเดล ควรให้ผู้ประมาณราคาตรวจสอบก่อนนำไปใช้จริง</div>
+      <table id="t"><thead><tr><th>ลำดับ</th><th>รายการ</th><th>หน่วย</th><th>ปริมาณ</th><th>ราคา/หน่วย (บาท)</th><th>รวม (บาท)</th></tr></thead><tbody></tbody></table>
+    </main>
+    <script type="module" src="/src/boq.js"></script>
+  </body>
+</html>
