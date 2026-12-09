@@ -48,6 +48,7 @@ for (const [title, rows] of GROUPS) {
   body.insertAdjacentHTML('beforeend', `<tr class="group"><td colspan="6">${title}</td></tr>`);
   const trs = rows.map(([name, unit, qty, price]) => {
     const tr = document.createElement('tr');
+    tr.className = 'item';
     tr.innerHTML = `<td>${++seq}</td><td>${name}</td><td>${unit}</td><td>${qty.toLocaleString('th-TH', { maximumFractionDigits: 2 })}</td><td><input type="number" min="0" value="${price}" aria-label="ราคาต่อหน่วย"></td><td class="amt"></td>`;
     tr.qty = qty;
     body.append(tr);

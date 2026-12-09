@@ -9,7 +9,11 @@ body {
   font: 15px/1.6 'Noto Sans Thai', system-ui, 'Leelawadee UI', sans-serif; /* Thai from Noto, Latin from the system font */
   color: var(--text);
   background: var(--solid);
+  overscroll-behavior: none;            /* no pull-to-refresh / bounce while orbiting */
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
 }
+#view { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 h1, h2, p { margin: 0; }
 
 #view { position: fixed; inset: 0; background: var(--stage); }
