@@ -140,6 +140,7 @@ const state = {
   names: true,
   areas: true,
   dims: false,
+  furniture: true,
   lowGfx: false,
   preset: { house: 0, structure: 0 }, // null once the user changes a checkbox
   shown: Object.fromEntries(Object.entries(MODELS).map(([k, m]) => [k, new Set(m.presets[0].show)])),
@@ -389,6 +390,9 @@ async function fetchModel(file) {
   return loader.parseAsync(bytes.buffer, '');
 }
 
+function applyFurniture() { // every copy of every floor: hide the furniture to read the floor area
+  scene.traverse((o) => { if (o.name.startsWith('house_furn')) o.visible = state.furniture; });
+}
 const ids = (model) => [...model.layers.map((l) => l.id), ...(model.aux ?? [])];
 function load(file, ids) {
   files[file] ??= fetchModel(file).then((gltf) => {
@@ -405,10 +409,15 @@ function load(file, ids) {
       object.visible = false;
       meshes[id] = object;
     }
+    for (const n of [1, 2, 3]) { // furniture rides on its floor, so it follows the floor's visibility, copies and mirroring
+      const furn = gltf.scene.getObjectByName(`house_furn${n}`);
+      if (furn) meshes[`house_floor${n}`].add(furn);
+    }
     scene.add(gltf.scene);
     if (ids.includes('house_roof')) {
       collectPaints();
       makeUnits();
+      applyFurniture();
       if (!$('roof-colors').children.length) { swatches('roof-colors', ROOF_COLORS, 'roof'); swatches('wall1-colors', WALL_COLORS, 'wall1'); swatches('wall2-colors', WALL_COLORS, 'wall2'); swatches('wall3-colors', WALL_COLORS, 'wall3'); swatches('trim-colors', TRIM_COLORS, 'trim'); apply(); }
     }
     applyLight();
@@ -870,6 +879,7 @@ function buildPanel() {
   $('dims-box').hidden = key !== 'house';
   $('color-box').hidden = key !== 'house';
   $('dims').checked = state.dims;
+  $('furn').checked = state.furniture;
   $('lowgfx').checked = state.lowGfx;
   $('rebar-box').hidden = key !== 'structure';
   $('legend').hidden = !state.rebar;
@@ -913,6 +923,11 @@ for (const [id, key] of [['names', 'names'], ['areas', 'areas']]) {
     applyVisibility();
   });
 }
+$('furn').addEventListener('change', (event) => {
+  state.furniture = event.target.checked;
+  applyFurniture();
+  render();
+});
 $('dims').addEventListener('change', (event) => {
   state.dims = event.target.checked;
   for (const room of rooms) paintRoom(room); // room sizes join the names

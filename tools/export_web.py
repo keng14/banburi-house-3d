@@ -76,7 +76,8 @@ STAIR_BUILD = {"Plinth": 1, "Slab2": 2, "Stair_F1": 2, "Slab3": 3, "Landing": 3,
 pick = lambda n: [o for o in slabs if STAIR_BUILD[o.name] == n]
 slab_lv = {1: lambda z: z < 1.7, 2: lambda z: 1.7 <= z < 4.7, 3: lambda z: 4.7 <= z < 7.8, 4: lambda z: z >= 7.8}
 
-arch = [o for n in ("A_Walls", "A_Windows_Doors", "A_Louvers_Screens", "A_Railings", "A_Interior_Furniture", "A_Finishes") for o in L(n)]
+arch = [o for n in ("A_Walls", "A_Windows_Doors", "A_Louvers_Screens", "A_Railings", "A_Finishes") for o in L(n)]
+furn = L("A_Interior_Furniture")   # exported as house_furn1..3 so the viewer can hide it to show the floor area
 arch += L("A_Roof")
 lou = L("A_Louvers_Screens")   # tall frames are cut per floor (see the bisect in the .blend)
 brk = L("A_Louver_Brackets")   # whole-height parts: split by face height so each floor owns its share
@@ -118,6 +119,8 @@ for lv in (1, 2, 3, 4):
     common += [(o, slab_lv[lv]) for o in slabs if o.name not in STAIR_HOUSE]
     common += [o for o in slabs if STAIR_HOUSE.get(o.name) == lv]
     house.append(merge(f"house_{names[lv]}", common))
+    if any(lvl(o) == lv for o in furn):
+        house.append(merge(f"house_furn{lv}", [o for o in furn if lvl(o) == lv]))
     for s in "LR":
         sides = [o for o in arch if lvl(o) == lv and side_of(o) == s and not (tall(o) and o in lou)]
         sides += [(o, lambda z, lv=lv: level(z) == lv) for o in lou if tall(o) and side_of(o) == s]
