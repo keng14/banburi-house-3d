@@ -942,6 +942,11 @@ $('theme').addEventListener('click', () => {
 });
 $('about').addEventListener('click', () => $('cover').showModal());
 phone.addEventListener('change', () => setPanel(!phone.matches));
+// phone: picking a view/option folds the sheet away so the model fills the screen (switches and sliders stay open for tweaking)
+panel.addEventListener('click', (event) => {
+  const choice = event.target.closest('button');
+  if (phone.matches && choice && choice.id !== 'collapse') setTimeout(() => setPanel(false), 250);
+});
 
 // ---------------------------------------------------------------- language, welcome and how-to
 // everything the language touches is rebuilt from the Thai source text through tr()

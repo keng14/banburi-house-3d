@@ -253,8 +253,8 @@ dialog .hint { margin-top: 14px; }
 /* side panel (desktop, or a phone on its side): a collapsed panel is just its title */
 @media (min-width: 821px), (max-height: 500px) {
   #panel.closed { width: 240px; }
-  #panel.closed .quick { display: none; }
 }
+#panel.closed .quick { display: none; } /* phone too: folded = title bar only, so the model gets the whole screen */
 
 /* narrow phones: icon-only toolbar */
 @media (max-width: 480px) {
