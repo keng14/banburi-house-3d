@@ -77,6 +77,15 @@ pick = lambda n: [o for o in slabs if STAIR_BUILD[o.name] == n]
 slab_lv = {1: lambda z: z < 1.7, 2: lambda z: 1.7 <= z < 4.7, 3: lambda z: 4.7 <= z < 7.8, 4: lambda z: z >= 7.8}
 
 arch = [o for n in ("A_Walls", "A_Windows_Doors", "A_Louvers_Screens", "A_Railings", "A_Finishes") for o in L(n)]
+# partitions get their own plaster so the viewer's wall finishes (brick, stone...) paint only the outside walls
+import re
+INTERIOR = {"Bath", "Bath0_S", "Bath1_S", "Part0a", "Part0b", "Part1a", "Part1b", "StairWall", "Wall_g", "Wall_store"}
+plaster_int = bpy.data.materials["Plaster"].copy()
+plaster_int.name = "PlasterInt"
+for o in L("A_Walls"):
+    if re.sub(r"[\.\d]+$", "", o.name) in INTERIOR:
+        o.data.materials[0] = plaster_int
+bpy.context.view_layer.update()
 furn = L("A_Interior_Furniture")   # exported as house_furn1..3 so the viewer can hide it to show the floor area
 arch += L("A_Roof")
 lou = L("A_Louvers_Screens")   # tall frames are cut per floor (see the bisect in the .blend)

@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
 import { CONCRETE, ELEVATIONS, LAYOUTS, LEVELS, MODELS, NIGHT_LAMPS, PITCH, PLANS, REBAR_FILE, SECTIONS, auxIds, crosses } from './layers.js';
 import { createSectionCut } from './sectionCut.js';
+import { WALL_FINISHES, finish } from './walltex.js';
 import { apply, getLang, setLang, tr } from './i18n.js';
 import { BUILD_STEPS, frameAt, stepAt } from './construction.js';
 import { DAY, clock, sunAt } from './lighting.js';
@@ -175,6 +176,36 @@ const rooms = MODELS.house.rooms.map((room) => {
 // colour choices: null keeps the colour from the model. Roof tiles are lit brighter in code (x1.35), so they get the same boost.
 const ROOF_COLORS = [['สีเดิม', null], ['เทาเข้ม', '#4a4f55'], ['น้ำตาลดิน', '#6b4a32'], ['เขียวเข้ม', '#3f5a4a']];
 const WALL_COLORS = [['สีเดิม', null], ['ขาว', '#f1efe8'], ['เทาอ่อน', '#c9c9c4'], ['เขียวเซจ', '#b9c4a8']];
+const WALL_CHOICES = [...WALL_COLORS, ...WALL_FINISHES.map(([name, key]) => [name, null, key])]; // [name, colour, finish]
+
+// A wall finish is a picture laid on the wall by world position (the model has no UV coordinates), so the
+// bricks keep their size on every wall and line up across the units of a row. Uniforms are shared by a material and its copies.
+const WALL_TEX = new WeakMap();
+function texturize(material, from = material) {
+  const u = WALL_TEX.get(from) ?? { uTex: { value: null }, uOn: { value: 0 }, uScale: { value: new THREE.Vector2(1, 1) } };
+  WALL_TEX.set(material, u);
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, u);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWallPos;\nvarying vec3 vWallNormal;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWallPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvWallNormal = mat3(modelMatrix) * objectNormal;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWallPos;\nvarying vec3 vWallNormal;\nuniform sampler2D uTex;\nuniform float uOn;\nuniform vec2 uScale;')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+      if (uOn > 0.5) {
+        vec3 s = normalize(vWallNormal);
+        vec3 n = abs(s);
+        float lx = vWallPos.x - floor((vWallPos.x - 2.25) / ${PITCH.toFixed(2)} + 0.5) * ${PITCH.toFixed(2)}; // x inside the nearest unit
+        // the picture goes on faces that look away from the middle of the unit (z -4 m, x 2.25 m): outside faces only
+        bool outside = n.y > 0.7 || (n.x > n.z ? s.x * (lx - 2.25) > 0.0 : s.z * (vWallPos.z + 4.0) > 0.0);
+        vec2 p = n.y > 0.7 ? vWallPos.xz : (n.x > n.z ? vWallPos.zy : vWallPos.xy);
+        if (outside) diffuseColor.rgb *= texture2D(uTex, p * uScale).rgb;
+      }`);
+  };
+  material.customProgramCacheKey = () => 'wallTexture';
+  material.needsUpdate = true;
+  return material;
+}
 const TRIM_COLORS = [['สีเดิม', null], ['ไม้เข้ม', '#6b4a32'], ['ไม้อ่อน', '#c49a6c'], ['ดำ', '#2b2b2b']];
 const paints = {}; // material name -> [{ material, original }]
 const ROOF_MATERIAL = 'Roof'; // material names from banburi_house.blend
@@ -201,9 +232,19 @@ function collectPaints() {
   for (const kind of Object.keys(paints)) {
     paints[kind] = [...new Set(paints[kind])].map((material) => ({ material, original: material.color.clone() }));
   }
+  for (const kind of ['wall1', 'wall2', 'wall3']) for (const { material } of paints[kind]) texturize(material);
 }
-function paint(kind, hex) {
+function paint(kind, hex, finishKey) {
   for (const { material, original } of paints[kind]) {
+    const u = WALL_TEX.get(material);
+    if (u) u.uOn.value = finishKey ? 1 : 0;
+    if (finishKey) {
+      const { texture, size } = finish(finishKey);
+      u.uTex.value = texture;
+      u.uScale.value.setScalar(1 / size);
+      material.color.set('#ffffff'); // the picture carries the colour
+      continue;
+    }
     if (!hex) { material.color.copy(original); continue; }
     material.color.set(hex);
     if (material.map) material.color.multiplyScalar(1.35); // see applyRoofTiles
@@ -213,18 +254,18 @@ function paint(kind, hex) {
 }
 function swatches(id, choices, kind) {
   const box = $(id);
-  for (const [name, hex] of choices) {
+  for (const [name, hex, finishKey] of choices) {
     const b = document.createElement('button');
     b.type = 'button';
     b.dataset.ta = 'aria-label,title';
     b.setAttribute('aria-label', name);
     b.title = name;
-    b.setAttribute('aria-pressed', String(!hex));
-    // the original swatch shows the colour the model really has
-    b.style.setProperty('--c', hex ?? `#${paints[kind]?.[0]?.original.getHexString() ?? 'c0b090'}`);
+    b.setAttribute('aria-pressed', String(!hex && !finishKey));
+    // the original swatch shows the colour the model really has; a finish shows a piece of its picture
+    b.style.setProperty('--c', finishKey ? `url(${finish(finishKey).url}) center / 220%` : hex ?? `#${paints[kind]?.[0]?.original.getHexString() ?? 'c0b090'}`);
     b.addEventListener('click', () => {
       for (const other of box.children) other.setAttribute('aria-pressed', String(other === b));
-      paint(kind, hex);
+      paint(kind, hex, finishKey);
     });
     box.append(b);
   }
@@ -418,7 +459,7 @@ function load(file, ids) {
       collectPaints();
       makeUnits();
       applyFurniture();
-      if (!$('roof-colors').children.length) { swatches('roof-colors', ROOF_COLORS, 'roof'); swatches('wall1-colors', WALL_COLORS, 'wall1'); swatches('wall2-colors', WALL_COLORS, 'wall2'); swatches('wall3-colors', WALL_COLORS, 'wall3'); swatches('trim-colors', TRIM_COLORS, 'trim'); apply(); }
+      if (!$('roof-colors').children.length) { swatches('roof-colors', ROOF_COLORS, 'roof'); swatches('wall1-colors', WALL_CHOICES, 'wall1'); swatches('wall2-colors', WALL_CHOICES, 'wall2'); swatches('wall3-colors', WALL_CHOICES, 'wall3'); swatches('trim-colors', TRIM_COLORS, 'trim'); apply(); }
     }
     applyLight();
     document.getElementById('loader')?.classList.add('done');
@@ -670,10 +711,13 @@ function reveal(layer, share) {
   for (const mesh of parts) {
     if (mesh.userData.whole) continue;
     mesh.userData.whole = mesh.material;
-    const copy = (m) => Object.assign(m.clone(), {
-      clippingPlanes: [layer.userData.plane], clipShadows: true,
-      polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1, // new walls win over the frame inside them
-    });
+    const copy = (m) => {
+      const c = Object.assign(m.clone(), {
+        clippingPlanes: [layer.userData.plane], clipShadows: true,
+        polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1, // new walls win over the frame inside them
+      });
+      return WALL_TEX.has(m) ? texturize(c, m) : c; // a copy of a textured wall keeps its picture
+    };
     mesh.material = Array.isArray(mesh.material) ? mesh.material.map(copy) : copy(mesh.material);
   }
 }
