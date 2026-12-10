@@ -226,14 +226,21 @@ function swatches(id, choices, kind) {
 const dims = new THREE.Group();
 scene.add(dims);
 const dimLabels = []; // { obj, el, key, value } in metres
-let dimsBuilt = false;
+let dimsFor = ''; // which row the dimension lines were built for
+const FLOOR_Y = [0.2, 3.2, 6.2, 9.35]; // finished floor levels 1-3 and the roof strip (m), from the sections
 const paintDims = () => {
   for (const { el, key, value } of dimLabels) el.textContent = `${tr(key)} ${value.toFixed(2)} ${tr('ม.')}`;
 };
 function buildDims() {
+  for (const { obj } of dimLabels) obj.element.remove();
+  dimLabels.length = 0;
+  for (const o of dims.children.slice()) { dims.remove(o); o.geometry?.dispose(); }
   const box = new THREE.Box3();
   for (const layer of MODELS.house.layers) if (!layer.noFit) box.expandByObject(meshes[layer.id]);
   const { min, max } = box;
+  const n = units().length;
+  max.x += (n - 1) * PITCH; // a row is measured end to end: unit u spans (min.x .. max.x) + u * PITCH, mirrored or not
+  dimsFor = `${state.layout}:${n}`;
   const v = (x, y, z) => new THREE.Vector3(x, y, z);
   const gy = min.y, zf = max.z + 1.2, xr = max.x + 1.2, xl = min.x - 1.2; // ground line, offsets from the walls
   const segments = [
@@ -247,6 +254,10 @@ function buildDims() {
     [v(min.x - 0.1, gy, max.z), v(xl - 0.2, gy, max.z)], [v(min.x - 0.1, max.y, max.z), v(xl - 0.2, max.y, max.z)],
     [v(xl - 0.2, gy, max.z), v(xl + 0.2, gy, max.z)], [v(xl - 0.2, max.y, max.z), v(xl + 0.2, max.y, max.z)],
   ];
+  // storey heights: a second chain beside the wall, ticks at ground, each floor and the roof top
+  const xc = min.x - 0.5, ys = [gy, ...FLOOR_Y, max.y];
+  segments.push([v(xc, gy, max.z), v(xc, max.y, max.z)]);
+  for (const y of ys) segments.push([v(xc - 0.15, y, max.z), v(xc + 0.15, y, max.z)]);
   const lines = new THREE.LineSegments(
     new THREE.BufferGeometry().setFromPoints(segments.flat()),
     new THREE.LineBasicMaterial({ color: 0xd9480f, depthTest: false, transparent: true }),
@@ -254,9 +265,10 @@ function buildDims() {
   lines.renderOrder = 999; // drawn over the walls
   dims.add(lines);
   const text = [
-    ['กว้าง', max.x - min.x, (max.x + min.x) / 2, gy + 0.3, zf + 0.4],
+    [n > 1 ? 'กว้างรวม' : 'กว้าง', max.x - min.x, (max.x + min.x) / 2, gy + 0.3, zf + 0.4],
     ['ยาว', max.z - min.z, xr + 0.4, gy + 0.3, (max.z + min.z) / 2],
     ['สูง', max.y - min.y, xl - 0.4, (max.y + min.y) / 2, max.z],
+    ...['ชั้น 1', 'ชั้น 2', 'ชั้น 3', 'หลังคา'].map((key, i) => [key, ys[i + 2] - ys[i + 1], xc, (ys[i + 1] + ys[i + 2]) / 2, max.z]),
   ];
   for (const [key, value, x, y, z] of text) {
     const el = document.createElement('div');
@@ -267,7 +279,6 @@ function buildDims() {
     dimLabels.push({ obj, el, key, value });
   }
   paintDims();
-  dimsBuilt = true;
 }
 
 // canvas hidden by controls: left of the panel on desktop; toolbar and bottom sheet on phones
@@ -453,8 +464,8 @@ function applyVisibility() {
     // CSS2DRenderer hides only on exactly `false`
     label.visible = Boolean((state.names || state.areas) && state.model === 'house' && has(layer) && meshes[layer] && named);
   }
-  if (state.dims && state.model === 'house' && !dimsBuilt && meshes.house_roof && meshes.house_floor1) buildDims();
-  const showDims = Boolean(state.dims && state.model === 'house' && dimsBuilt);
+  if (state.dims && state.model === 'house' && dimsFor !== `${state.layout}:${units().length}` && meshes.house_roof && meshes.house_floor1) buildDims();
+  const showDims = Boolean(state.dims && state.model === 'house' && dimsFor);
   dims.visible = showDims;
   for (const { obj } of dimLabels) obj.visible = showDims; // CSS2D labels ignore their group's visibility
   render();

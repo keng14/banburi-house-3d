@@ -167,6 +167,7 @@ export const EN = {
   'แสดงขนาด (เมตร)': 'Show dimensions (m)',
   'กว้าง': 'Width',
   'ยาว': 'Length',
+  'กว้างรวม': 'Total width',
   'สูง': 'Height',
   'โหมดเครื่องช้า (ลดเงาและเอฟเฟกต์)': 'Low-graphics mode (less shadow and effects)',
   'เปิดถ้าหมุนโมเดลแล้วกระตุก': 'Turn on if the model stutters when you rotate it',
