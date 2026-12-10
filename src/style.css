@@ -217,7 +217,7 @@ dialog .hint { margin-top: 14px; }
 /* ---------------------------------------------------------------- phone: bottom sheet */
 @media (max-width: 820px) and (min-height: 501px) {
   #panel {
-    top: auto; right: 0; bottom: 0; left: 0; width: auto; max-height: 55dvh;
+    top: auto; right: 0; bottom: 0; left: 0; width: auto; max-height: 82dvh;
     padding-bottom: env(safe-area-inset-bottom);
     border-width: 1px 0 0; border-radius: 20px 20px 0 0;
   }

@@ -67,13 +67,20 @@ const car = new THREE.Group(); // no car or parking bay in this house
 const bay = new THREE.Group();
 scene.add(car, bay);
 // night (dark theme): warm lamps in the rooms that are lit and glowing windows; off in day
-const lamps = NIGHT_LAMPS.map(([x, y, level]) => {
-  const lamp = new THREE.PointLight(0xffc98a, 0, 10, 1.5);
-  lamp.position.set(x, level + 2.2, -y);
+// one set of lamps per unit of a row (floors 1-3 each); only the units on show are lit
+const lamps = [0, 1, 2, 3].flatMap((unit) => NIGHT_LAMPS.map(([x, y, level]) => {
+  const lamp = new THREE.PointLight(0xffc98a, 7, 10, 1.5);
+  lamp.position.set(x + unit * PITCH, level + 2.2, -y);
+  lamp.userData.unit = unit;
   scene.add(lamp);
   return lamp;
-});
+}));
 let night = false;
+// visible=false drops a lamp from the shaders, so daytime and short rows stay cheap
+function applyLamps() {
+  const n = state.model === 'house' ? units().length : 1;
+  for (const lamp of lamps) lamp.visible = night && lamp.userData.unit < n;
+}
 let hour = DAY.start;
 function applyLight() {
   const day = sunAt(hour);
@@ -86,7 +93,7 @@ function applyLight() {
   contact.material.opacity = night ? 0.5 : 1;
   scene.environment = low ? null : environment;
   scene.environmentIntensity = night ? 0.06 : day.environment;
-  for (const lamp of lamps) lamp.intensity = night ? 7 : 0;
+  applyLamps();
   for (const mesh of Object.values(meshes)) {
     mesh.traverse((o) => {
       if (o.material?.name !== 'Glass') return;
@@ -355,6 +362,7 @@ function applyUnits() {
     }
   }
   setCentre(on ? units().length : 1);
+  applyLamps();
 }
 function setCentre(n) { // sun target and shadow area follow the middle of the row
   const x = 2.25 + ((n - 1) * PITCH) / 2;
