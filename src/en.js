@@ -169,6 +169,7 @@ export const EN = {
   'ยาว': 'Length',
   'กว้างรวม': 'Total width',
   'แสดงเฟอร์นิเจอร์': 'Show furniture',
+  'ผังโครงการ · แปลงขาย': 'Site plan · plots for sale',
   'ก่ออิฐ': 'Brick',
   'ไม้คอนวูด': 'Conwood boards',
   'ผนังหิน': 'Stone wall',

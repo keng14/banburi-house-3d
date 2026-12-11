@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>ผังโครงการ · แปลงขาย · บ้านบานบุรี</title>
+    <style>
+      :root { --ink: #16282f; --mute: #5d6b73; --line: #dfe5e8; --accent: #2f6f5e; --free: #23804a; --sold: #c23b2f; --glass: rgb(255 255 255 / .92); }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+      body { font: 15px/1.5 'Noto Sans Thai', system-ui, 'Leelawadee UI', sans-serif; color: var(--ink); background: #dde9f0; }
+      #view { position: fixed; inset: 0; user-select: none; -webkit-user-select: none; }
+      #view canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+      .labels { position: absolute; top: 0; left: 0; pointer-events: none; }
+      button { font: inherit; color: inherit; cursor: pointer; }
+      .card { position: fixed; z-index: 2; background: var(--glass); backdrop-filter: blur(10px); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 6px 24px rgb(20 40 50 / .16); }
+      #top { top: 12px; left: 12px; width: min(360px, calc(100vw - 24px)); padding: 12px 14px 14px; }
+      #top a { display: inline-block; padding: 4px 0; color: var(--accent); font-size: 14px; }
+      h1 { margin: 2px 0 2px; font-size: 18px; line-height: 1.35; }
+      .sub { margin: 0 0 10px; font-size: 13px; color: var(--mute); }
+      .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; margin-bottom: 10px; font-size: 14px; }
+      .legend b { font-variant-numeric: tabular-nums; }
+      .dot { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 4px; vertical-align: -1px; }
+      .dot.free { background: var(--free); } .dot.sold { background: var(--sold); }
+      .row { display: flex; flex-wrap: wrap; gap: 6px; }
+      .chip { min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: #fff; }
+      .chip[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: #fff; }
+      .plots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
+      .plot { min-height: 44px; border: 2px solid transparent; border-radius: 12px; color: #fff; font-weight: 700; }
+      .plot.free { background: var(--free); } .plot.sold { background: var(--sold); }
+      .plot[aria-pressed='true'] { border-color: #ffd23f; box-shadow: 0 0 0 2px var(--ink); }
+      .plot.dim { opacity: .3; }
+      .tag { pointer-events: auto; padding: 3px 11px; border: 2px solid #fff; border-radius: 999px; color: #fff; font-weight: 700; font-size: 13px; box-shadow: 0 2px 8px rgb(0 0 0 / .3); transition: transform .2s; }
+      .tag.free { background: var(--free); } .tag.sold { background: var(--sold); }
+      .tag.on { transform: scale(1.25); border-color: #ffd23f; }
+      .tag.dim { opacity: .35; }
+      .road { padding: 1px 8px; border-radius: 999px; background: rgb(255 255 255 / .8); color: #36454c; font-size: 12px; white-space: nowrap; }
+      #info { right: 12px; bottom: 12px; width: min(340px, calc(100vw - 24px)); padding: 14px 16px 16px; }
+      #info[hidden] { display: none; }
+      #info h2 { margin: 0; font-size: 22px; }
+      #info header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+      #close { width: 44px; height: 44px; margin: -8px -10px 0 0; border: 0; background: none; font-size: 22px; }
+      .badge { display: inline-block; padding: 1px 12px; border-radius: 999px; color: #fff; font-size: 13px; font-weight: 600; }
+      .badge.free { background: var(--free); } .badge.sold { background: var(--sold); }
+      dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 14px; margin: 8px 0 12px; font-size: 14px; }
+      dt { color: var(--mute); } dd { margin: 0; text-align: right; }
+      .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+      .seg button { min-height: 44px; border: 2px solid var(--line); border-radius: 12px; background: #fff; font-weight: 600; }
+      .seg button[aria-pressed='true'].free { background: var(--free); border-color: var(--free); color: #fff; }
+      .seg button[aria-pressed='true'].sold { background: var(--sold); border-color: var(--sold); color: #fff; }
+      .hint { margin: 8px 0 0; font-size: 12px; color: var(--mute); }
+      #loader { position: fixed; inset: 0; z-index: 5; display: grid; place-content: center; justify-items: center; gap: 12px; background: rgb(221 233 240 / .85); font-weight: 600; transition: opacity .35s, visibility .35s; }
+      #loader.done { opacity: 0; visibility: hidden; pointer-events: none; }
+      #loader i { width: 36px; height: 36px; border: 4px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      :focus-visible { outline: 3px solid #1a73e8; outline-offset: 2px; }
+      @media (max-width: 640px) {
+        #top { top: calc(8px + env(safe-area-inset-top, 0px)); left: 8px; width: calc(100vw - 16px); padding: 10px 12px 12px; }
+        .sub { display: none; }
+        h1 { font-size: 16px; }
+        .plots { grid-template-columns: repeat(8, 1fr); gap: 4px; }
+        .plot { min-height: 44px; padding: 0; font-size: 12px; }
+        #info { right: 8px; left: 8px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); width: auto; }
+        dl { margin: 4px 0 10px; }
+      }
+      @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+    </style>
+  </head>
+  <body>
+    <div id="view" aria-label="ผังโครงการสามมิติ ลากเพื่อหมุน เลื่อนเพื่อซูม แตะแปลงเพื่อดูรายละเอียด" role="application"></div>
+    <section id="top" class="card">
+      <a href="./index.html">← กลับไปดูโมเดลบ้าน</a>
+      <h1>ผังโครงการ · วางในแปลงขายจริง</h1>
+      <p class="sub">8 ยูนิต · แปลง 5.5 และ 7 × 18 ม. · ถนนโครงการ 8 ม. · แตะแปลงเพื่อดูรายละเอียด</p>
+      <div class="legend" aria-live="polite">
+        <span><i class="dot free"></i>ยังไม่ขาย <b id="n-free">0</b></span>
+        <span><i class="dot sold"></i>ขายแล้ว <b id="n-sold">0</b></span>
+      </div>
+      <div class="row" id="filter" role="group" aria-label="กรองตามสถานะ">
+        <button class="chip" type="button" data-f="all" aria-pressed="true">ทั้งหมด</button>
+        <button class="chip" type="button" data-f="free" aria-pressed="false">ยังไม่ขาย</button>
+        <button class="chip" type="button" data-f="sold" aria-pressed="false">ขายแล้ว</button>
+      </div>
+      <div class="plots" id="plots" role="group" aria-label="เลือกแปลง"></div>
+    </section>
+    <aside id="info" class="card" hidden aria-live="polite">
+      <header><h2 id="i-code">A01</h2><span id="i-badge" class="badge"></span><button id="close" type="button" aria-label="ปิดรายละเอียดแปลง">✕</button></header>
+      <dl>
+        <dt>ประเภท</dt><dd id="i-type"></dd>
+        <dt>ขนาดแปลง</dt><dd id="i-size"></dd>
+        <dt>เนื้อที่</dt><dd id="i-area"></dd>
+        <dt>ตัวบ้าน</dt><dd>5.5 × 10.5 ม. · 3 ชั้น</dd>
+        <dt>สวนด้านข้าง</dt><dd id="i-garden"></dd>
+      </dl>
+      <div class="seg" role="group" aria-label="สถานะการขาย">
+        <button type="button" class="free" data-s="free">ยังไม่ขาย</button>
+        <button type="button" class="sold" data-s="sold">ขายแล้ว</button>
+      </div>
+      <p class="hint">สถานะเริ่มต้นเป็นค่าตัวอย่าง แก้ได้ และจำไว้ในเครื่องนี้เท่านั้น</p>
+    </aside>
+    <div id="loader"><i></i><span>กำลังโหลดผังโครงการ…</span></div>
+    <script type="module" src="/src/site.js"></script>
+  </body>
+</html>
