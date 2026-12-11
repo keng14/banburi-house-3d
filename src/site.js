@@ -72,7 +72,7 @@ slab([-80, 130], [-60, 100], -0.05, 0xc9dcb9, 0.5); // surroundings
 slab([0, 50], [0, 40], 0, 0xa9cf94); // the land
 slab([-80, 130], [40, 46], 0.02, 0x454b50); // public road
 slab([-80, 130], [46, 47], 0.03, 0xcfd3d4); // pavement
-slab([0, 50], [40, 41], 0.03, 0xcfd3d4);
+slab([0, 21], [40, 41], 0.03, 0xcfd3d4); slab([29, 50], [40, 41], 0.03, 0xcfd3d4); // footpath stops at the project road entrance
 for (let x = -75; x < 125; x += 8) slab([x, x + 3.5], [42.9, 43.1], 0.04, 0xf2f2f0, 0.05);
 slab([21, 29], [0, 40], 0.02, 0x4a5558); // project road
 slab([15.5, 34.5], [0, 6.5], 0.02, 0x4a5558); // turning area
