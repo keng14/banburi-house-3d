@@ -16,7 +16,7 @@ const STATUS = { free: { label: 'ยังไม่ขาย', color: 0x35b36a }
 const STORE = 'plot-status-v1';
 const DEFAULT_STATUS = { A01: 'sold', A02: 'sold', A03: 'free', A04: 'free', B01: 'free', B02: 'sold', B03: 'free', B04: 'free' }; // sample data
 const S = 5.5 / PITCH; // model party-to-party width 4.85 m -> the plan's 5.5 m
-const PLOT_X = { A: [3, 21], B: [29, 47] };
+const PLOT_X = { A: [7.4, 21], B: [29, 42.6] }; // drawn plot: 1.5 m behind the house, up to the road
 const PLOT_Z = { 1: [26.2, 33.2], 2: [20.7, 26.2], 3: [15.2, 20.7], 4: [8.2, 15.2] };
 // a row of houses: rotation so the front faces the project road, position, and which plot each unit of LAYOUTS.row is
 const ROWS = {
@@ -76,7 +76,7 @@ slab([0, 50], [40, 41], 0.03, 0xcfd3d4);
 for (let x = -75; x < 125; x += 8) slab([x, x + 3.5], [42.9, 43.1], 0.04, 0xf2f2f0, 0.05);
 slab([21, 29], [0, 40], 0.02, 0x4a5558); // project road
 slab([15.5, 34.5], [0, 6.5], 0.02, 0x4a5558); // turning area
-for (const [x, z] of [[3, 6.7], [29, 6.7], [3, 33.2], [29, 33.2]]) slab([x, x + 18], [z, z + 1.5], 0.03, 0xb0cc70); // side gardens
+for (const [x, z] of [[7.4, 6.7], [29, 6.7], [7.4, 33.2], [29, 33.2]]) slab([x, x + 13.6], [z, z + 1.5], 0.03, 0xb0cc70); // side gardens
 
 function roadLabel(text, x, z) {
   const el = Object.assign(document.createElement('div'), { className: 'road', textContent: text });
@@ -201,7 +201,7 @@ function updateUI() {
   $('i-code').textContent = p.code;
   Object.assign($('i-badge'), { textContent: STATUS[p.status].label, className: `badge ${p.status}` });
   $('i-type').textContent = p.corner ? 'หลังมุม (ปลายแถว)' : 'หลังกลาง';
-  $('i-size').textContent = `${p.w} × 18 ม.`;
+  $('i-size').textContent = `${p.w} × 18 ม. (วางผัง 13.6 ม. ลึก)`;
   $('i-area').textContent = `${(p.w * 18).toFixed(0)} ตร.ม. (${(p.w * 18 / 4).toFixed(2)} ตร.ว.)`;
   $('i-garden').textContent = p.corner ? '1.5 ม. ด้านข้างตัวบ้าน' : '—';
   for (const b of $('info').querySelectorAll('[data-s]')) b.setAttribute('aria-pressed', String(b.dataset.s === p.status));
