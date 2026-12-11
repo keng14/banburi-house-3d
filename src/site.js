@@ -20,8 +20,8 @@ const PLOT_X = { A: [3, 21], B: [29, 47] };
 const PLOT_Z = { 1: [26.2, 33.2], 2: [20.7, 26.2], 3: [15.2, 20.7], 4: [8.2, 15.2] };
 // a row of houses: rotation so the front faces the project road, position, and which plot each unit of LAYOUTS.row is
 const ROWS = {
-  A: { rot: Math.PI / 2, pos: [16.24, 0, 31.5], codes: ['A01', 'A02', 'A03', 'A04'], front: 1 },
-  B: { rot: -Math.PI / 2, pos: [33.8, 0, 9.9], codes: ['B04', 'B03', 'B02', 'B01'], front: -1 },
+  A: { rot: Math.PI / 2, pos: [17.94, 0, 31.5], codes: ['A01', 'A02', 'A03', 'A04'], front: 1 },
+  B: { rot: -Math.PI / 2, pos: [32.1, 0, 9.9], codes: ['B04', 'B03', 'B02', 'B01'], front: -1 },
 };
 
 let saved = {};
@@ -98,7 +98,7 @@ for (const [row, [x0, x1]] of Object.entries(PLOT_X)) {
     const w = +(z1 - z0).toFixed(1), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
     const p = { code, row, n, w, cx, cz, corner: n === 1 || n === 4, status: saved[code] ?? DEFAULT_STATUS[code], lift: 0 };
     // front lawn / parking beside the road
-    slab(row === 'A' ? [17.8, 21] : [29, 32.2], [z0, z1], 0.03, 0xc9d1cc);
+    slab(row === 'A' ? [19.5, 21] : [29, 30.5], [z0, z1], 0.03, 0xc9d1cc);
     p.overlay = new THREE.Mesh(
       new THREE.PlaneGeometry(x1 - x0, w),
       new THREE.MeshBasicMaterial({ color: STATUS[p.status].color, transparent: true, opacity: 0.5, depthWrite: false, toneMapped: false }),
